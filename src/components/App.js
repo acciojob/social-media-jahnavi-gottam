@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+
 import {
   Routes,
   Route,
@@ -17,27 +18,37 @@ import {
   refreshNotifications
 } from "./store";
 
-// Reusable Post Component
+// REUSABLE POST COMPONENT
 function PostCard({ post }) {
   const dispatch = useDispatch();
-  const users = useSelector(state => state.social.users);
-  const author = users.find(user => user.id === post.userId);
+
+  const users = useSelector(
+    state => state.social.users
+  );
+
+  const author = users.find(
+    user => user.id === post.userId
+  );
+
+  const reactions = ["👍", "❤️", "😂", "👏", "🔥"];
 
   return (
-    <div className="post-card">
+    <article className="post-card">
       <h2>{post.title}</h2>
-      <p>By: {author?.name}</p>
+
+      <p>Author: {author?.name}</p>
+
       <p>{post.content}</p>
 
       <div className="reactions">
-        {["👍", "❤️", "😂", "👏", "🔥"].map((emoji, index) => (
+        {reactions.map((emoji, index) => (
           <button
             key={index}
             onClick={() =>
               dispatch(
                 reactToPost({
                   id: post.id,
-                  reactionIndex: index
+                  index
                 })
               )
             }
@@ -47,19 +58,27 @@ function PostCard({ post }) {
         ))}
       </div>
 
-      <Link className="button" to={`/posts/${post.id}`}>
+      <Link
+        className="button"
+        to={`/posts/${post.id}`}
+      >
         View Post
       </Link>
-    </div>
+    </article>
   );
 }
 
-// Home Page
+// POSTS / HOME PAGE
 function Home() {
   const dispatch = useDispatch();
 
-  const posts = useSelector(state => state.social.posts);
-  const users = useSelector(state => state.social.users);
+  const posts = useSelector(
+    state => state.social.posts
+  );
+
+  const users = useSelector(
+    state => state.social.users
+  );
 
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
@@ -68,16 +87,20 @@ function Home() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!title.trim() || !author || !content.trim()) {
+    if (
+      !title.trim() ||
+      !author ||
+      !content.trim()
+    ) {
       alert("Please fill all fields");
       return;
     }
 
     dispatch(
       addPost({
-        title,
+        title: title.trim(),
         userId: author,
-        content
+        content: content.trim()
       })
     );
 
@@ -90,7 +113,11 @@ function Home() {
     <div>
       <h2>Posts</h2>
 
-      <form onSubmit={handleSubmit} className="create-form">
+      {/* CREATE POST FORM */}
+      <form
+        className="create-form"
+        onSubmit={handleSubmit}
+      >
         <h2>Create Post</h2>
 
         <input
@@ -107,8 +134,12 @@ function Home() {
           onChange={e => setAuthor(e.target.value)}
         >
           <option value="">Select Author</option>
+
           {users.map(user => (
-            <option key={user.id} value={user.id}>
+            <option
+              key={user.id}
+              value={user.id}
+            >
               {user.name}
             </option>
           ))}
@@ -116,32 +147,44 @@ function Home() {
 
         <textarea
           id="postContent"
-          placeholder="Write your post..."
+          placeholder="Write your post"
           value={content}
           onChange={e => setContent(e.target.value)}
         />
 
-        <button type="submit">Add Post</button>
+        <button type="submit">
+          Add Post
+        </button>
       </form>
 
+      {/* POSTS LIST */}
       <div className="posts-list">
+
+        <h2>Latest Posts</h2>
+
         {posts.map(post => (
-          <PostCard key={post.id} post={post} />
+          <PostCard
+            key={post.id}
+            post={post}
+          />
         ))}
+
       </div>
     </div>
   );
 }
 
-// Users Page
+// USERS PAGE
 function Users() {
-  const users = useSelector(state => state.social.users);
+  const users = useSelector(
+    state => state.social.users
+  );
 
   return (
     <div>
       <h2>Users</h2>
 
-      <ul>
+      <ul className="users-list">
         {users.map(user => (
           <li key={user.id}>
             <Link to={`/users/${user.id}`}>
@@ -154,14 +197,21 @@ function Users() {
   );
 }
 
-// Individual User Posts
+// INDIVIDUAL USER POSTS
 function UserPosts() {
   const { userId } = useParams();
 
-  const posts = useSelector(state => state.social.posts);
-  const users = useSelector(state => state.social.users);
+  const users = useSelector(
+    state => state.social.users
+  );
 
-  const user = users.find(u => u.id === userId);
+  const posts = useSelector(
+    state => state.social.posts
+  );
+
+  const user = users.find(
+    item => item.id === userId
+  );
 
   const userPosts = posts.filter(
     post => post.userId === userId
@@ -182,7 +232,7 @@ function UserPosts() {
   );
 }
 
-// Notifications Page
+// NOTIFICATIONS PAGE
 function Notifications() {
   const dispatch = useDispatch();
 
@@ -196,15 +246,17 @@ function Notifications() {
 
       <button
         className="button"
-        onClick={() => dispatch(refreshNotifications())}
+        onClick={() =>
+          dispatch(refreshNotifications())
+        }
       >
         Refresh Notifications
       </button>
 
       <section className="notificationsList">
-        {notifications.map((notification, index) => (
+        {notifications.map((item, index) => (
           <div key={index}>
-            {notification}
+            {item}
           </div>
         ))}
       </section>
@@ -212,27 +264,41 @@ function Notifications() {
   );
 }
 
-// Post Details and Edit
+// POST DETAILS AND EDIT PAGE
 function PostDetails() {
   const { postId } = useParams();
-  const navigate = useNavigate();
+
   const dispatch = useDispatch();
 
+  const navigate = useNavigate();
+
   const post = useSelector(state =>
-    state.social.posts.find(p => p.id === postId)
+    state.social.posts.find(
+      item => item.id === postId
+    )
   );
 
-  const users = useSelector(state => state.social.users);
+  const users = useSelector(
+    state => state.social.users
+  );
 
   const [isEditing, setIsEditing] = useState(false);
-  const [title, setTitle] = useState(post?.title || "");
-  const [content, setContent] = useState(post?.content || "");
+
+  const [title, setTitle] = useState(
+    post?.title || ""
+  );
+
+  const [content, setContent] = useState(
+    post?.content || ""
+  );
 
   if (!post) {
     return <h2>Post not found</h2>;
   }
 
-  const author = users.find(u => u.id === post.userId);
+  const author = users.find(
+    user => user.id === post.userId
+  );
 
   const handleSave = () => {
     dispatch(
@@ -248,6 +314,7 @@ function PostDetails() {
 
   return (
     <div className="post">
+
       {isEditing ? (
         <>
           <h2>Edit Post</h2>
@@ -271,14 +338,19 @@ function PostDetails() {
             Cancel
           </button>
 
-          <button className="button" onClick={handleSave}>
+          <button
+            className="button"
+            onClick={handleSave}
+          >
             Save
           </button>
         </>
       ) : (
         <>
           <h2>{post.title}</h2>
+
           <p>Author: {author?.name}</p>
+
           <p>{post.content}</p>
 
           <button
@@ -296,31 +368,71 @@ function PostDetails() {
           </button>
         </>
       )}
+
     </div>
   );
 }
 
-// Main App
+// ABOUT PAGE
+function About() {
+  return (
+    <div>
+      <h2>About GenZ</h2>
+      <p>Welcome to GenZ Social Media App.</p>
+    </div>
+  );
+}
+
+// MAIN APP COMPONENT
 function App() {
   return (
     <div className="App">
+
       <h1>GenZ</h1>
 
       <nav>
         <Link to="/">Posts</Link>
         <Link to="/users">Users</Link>
         <Link to="/notifications">Notifications</Link>
+        <Link to="/about">About</Link>
       </nav>
 
       <main>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/users" element={<Users />} />
-          <Route path="/users/:userId" element={<UserPosts />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/posts/:postId" element={<PostDetails />} />
+
+          <Route
+            path="/"
+            element={<Home />}
+          />
+
+          <Route
+            path="/users"
+            element={<Users />}
+          />
+
+          <Route
+            path="/users/:userId"
+            element={<UserPosts />}
+          />
+
+          <Route
+            path="/notifications"
+            element={<Notifications />}
+          />
+
+          <Route
+            path="/posts/:postId"
+            element={<PostDetails />}
+          />
+
+          <Route
+            path="/about"
+            element={<About />}
+          />
+
         </Routes>
       </main>
+
     </div>
   );
 }
