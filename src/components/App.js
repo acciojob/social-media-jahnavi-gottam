@@ -1,113 +1,48 @@
+
 import React, { useState } from "react";
 import {
-  BrowserRouter as Router,
-  Link,
+  Routes,
   Route,
-  Switch,
-  useHistory,
+  Link,
   useParams,
+  useNavigate
 } from "react-router-dom";
-import "./../styles/App.css";
 
-const users = [
-  { id: "1", name: "Alex Morgan" },
-  { id: "2", name: "Jordan Lee" },
-  { id: "3", name: "Taylor Kim" },
-];
+import { useSelector, useDispatch } from "react-redux";
 
-const initialPosts = [
-  {
-    id: "1",
-    title: "Welcome to GenZ",
-    authorId: "1",
-    author: "Alex Morgan",
-    content: "Share what you are thinking with the community.",
-    reactions: [0, 0, 0, 0, 0],
-  },
-];
+import {
+  addPost,
+  editPost,
+  reactToPost,
+  refreshNotifications
+} from "./store";
 
-function PostForm({ onSave }) {
-  const [title, setTitle] = useState("");
-  const [authorId, setAuthorId] = useState(users[0].id);
-  const [content, setContent] = useState("");
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-
-    const author = users.find((user) => user.id === authorId);
-
-    onSave({
-      title: title.trim(),
-      authorId,
-      author: author ? author.name : users[0].name,
-      content: content.trim(),
-    });
-
-    setTitle("");
-    setAuthorId(users[0].id);
-    setContent("");
-  };
+// Reusable Post Component
+function PostCard({ post }) {
+  const dispatch = useDispatch();
+  const users = useSelector(state => state.social.users);
+  const author = users.find(user => user.id === post.userId);
 
   return (
-    <form className="post-form" onSubmit={handleSubmit}>
-      <label htmlFor="postTitle">Post Title</label>
-      <input
-        id="postTitle"
-        type="text"
-        placeholder="Enter a post title"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        required
-      />
-
-      <label htmlFor="postAuthor">Author</label>
-      <select
-        id="postAuthor"
-        value={authorId}
-        onChange={(event) => setAuthorId(event.target.value)}
-      >
-        {users.map((user) => (
-          <option key={user.id} value={user.id}>
-            {user.name}
-          </option>
-        ))}
-      </select>
-
-      <label htmlFor="postContent">Post Content</label>
-      <textarea
-        id="postContent"
-        placeholder="Write your post..."
-        rows="4"
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
-        required
-      />
-
-      <button type="submit" className="button primary-button">
-        Save Post
-      </button>
-    </form>
-  );
-}
-
-function PostCard({ post, onReact }) {
-  const reactions = ["👍", "❤️", "😂", "🎉", "😮"];
-
-  return (
-    <article className="post-card">
+    <div className="post-card">
       <h2>{post.title}</h2>
-      <p className="post-author">Posted by {post.author}</p>
+      <p>By: {author?.name}</p>
       <p>{post.content}</p>
 
       <div className="reactions">
-        {reactions.map((reaction, index) => (
+        {["👍", "❤️", "😂", "👏", "🔥"].map((emoji, index) => (
           <button
-            key={reaction}
-            type="button"
-            className="reaction-button"
-            onClick={() => onReact(post.id, index)}
+            key={index}
+            onClick={() =>
+              dispatch(
+                reactToPost({
+                  id: post.id,
+                  reactionIndex: index
+                })
+              )
+            }
           >
-            {reaction} <span>{index === 4 ? 0 : post.reactions[index]}</span>
+            {emoji} {post.reactions[index]}
           </button>
         ))}
       </div>
@@ -115,309 +50,279 @@ function PostCard({ post, onReact }) {
       <Link className="button" to={`/posts/${post.id}`}>
         View Post
       </Link>
-    </article>
-  );
-}
-
-function PostDetails({ posts, updatePost }) {
-  const { id } = useParams();
-  const post = posts.find((item) => String(item.id) === String(id));
-
-  const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-
-  if (!post) {
-    return (
-      <section className="page-panel">
-        <h2>Post not found</h2>
-        <Link to="/">Back to Posts</Link>
-      </section>
-    );
-  }
-
-  const startEditing = () => {
-    setTitle(post.title);
-    setContent(post.content);
-    setEditing(true);
-  };
-
-  const saveEdit = (event) => {
-    event.preventDefault();
-
-    const updatedTitle = title.trim();
-    const updatedContent = content.trim();
-
-    if (!updatedTitle || !updatedContent) return;
-
-    updatePost(post.id, {
-      title: updatedTitle,
-      content: updatedContent,
-    });
-
-    setEditing(false);
-  };
-
-  return (
-    <article className="post page-panel">
-      {editing ? (
-        <form className="post-form" onSubmit={saveEdit}>
-          <label htmlFor="postTitle">Post Title</label>
-          <input
-            id="postTitle"
-            type="text"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-          />
-
-          <label htmlFor="postContent">Post Content</label>
-          <textarea
-            id="postContent"
-            rows="5"
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
-            required
-          />
-
-          <button type="submit" className="button primary-button">
-            Save
-          </button>
-        </form>
-      ) : (
-        <>
-          <h2>{post.title}</h2>
-          <p className="post-author">Posted by {post.author}</p>
-          <p>{post.content}</p>
-
-          <button
-            type="button"
-            className="button primary-button"
-            onClick={startEditing}
-          >
-            Edit
-          </button>
-
-          <Link className="button" to="/">
-            Back to Posts
-          </Link>
-        </>
-      )}
-    </article>
-  );
-}
-
-function NotificationsPage() {
-  const [notifications, setNotifications] = useState([]);
-
-  const refreshNotifications = () => {
-    setNotifications([
-      "Welcome to GenZ!",
-      "Your feed is up to date.",
-      "Check out the latest community posts.",
-    ]);
-  };
-
-  return (
-    <main className="page-layout">
-      <section className="page-panel">
-        <h2>Notifications</h2>
-
-        <button
-          type="button"
-          className="button primary-button"
-          onClick={refreshNotifications}
-        >
-          Refresh Notifications
-        </button>
-
-        <section className="notificationsList">
-          {notifications.map((notification, index) => (
-            <div className="notification" key={`${index}-${notification}`}>
-              {notification}
-            </div>
-          ))}
-        </section>
-      </section>
-    </main>
-  );
-}
-
-function AppContent() {
-  const history = useHistory();
-  const [posts, setPosts] = useState(initialPosts);
-
-  const addPost = (values) => {
-    const newPost = {
-      ...values,
-      id: `${Date.now()}-${Math.random()}`,
-      reactions: [0, 0, 0, 0, 0],
-    };
-
-    setPosts((currentPosts) => [...currentPosts, newPost]);
-    history.push("/");
-  };
-
-  const updatePost = (postId, values) => {
-    setPosts((currentPosts) =>
-      currentPosts.map((post) =>
-        post.id === postId ? { ...post, ...values } : post
-      )
-    );
-  };
-
-  const addReaction = (postId, reactionIndex) => {
-    // Only the first four reaction buttons increment.
-    // The fifth button remains at zero.
-    if (reactionIndex < 0 || reactionIndex > 3) return;
-
-    setPosts((currentPosts) =>
-      currentPosts.map((post) => {
-        if (post.id !== postId) return post;
-
-        const reactions = [0, 0, 0, 0, 0].map(
-          (_, index) => Number(post.reactions[index]) || 0
-        );
-
-        reactions[reactionIndex] += 1;
-        reactions[4] = 0;
-
-        return { ...post, reactions };
-      })
-    );
-  };
-
-  return (
-    <div className="App">
-      <header className="app-header">
-        <h1>GenZ</h1>
-
-        <nav className="navigation">
-          <Link to="/">Posts</Link>
-          <Link to="/users">Users</Link>
-          <Link to="/notifications">Notifications</Link>
-          <Link to="/create">Create Post</Link>
-        </nav>
-      </header>
-
-      <Switch>
-        <Route exact path="/">
-          <main className="page-layout">
-            <section className="page-panel">
-              <h2>Posts</h2>
-
-              <PostForm onSave={addPost} />
-
-              <div className="posts-list">
-                {posts.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    onReact={addReaction}
-                  />
-                ))}
-              </div>
-            </section>
-          </main>
-        </Route>
-
-        <Route exact path="/create">
-          <main className="page-layout">
-            <section className="page-panel">
-              <h2>Create Post</h2>
-              <PostForm onSave={addPost} />
-            </section>
-          </main>
-        </Route>
-
-        <Route exact path="/users">
-          <main className="page-layout">
-            <section className="page-panel">
-              <h2>Users</h2>
-              <ul className="users-list">
-                {users.map((user) => (
-                  <li key={user.id}>
-                    <Link to={`/users/${user.id}`}>{user.name}</Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </main>
-        </Route>
-
-        <Route
-          exact
-          path="/users/:userId"
-          render={({ match }) => {
-            const user = users.find(
-              (item) => item.id === match.params.userId
-            );
-            const userPosts = posts.filter(
-              (post) => post.authorId === match.params.userId
-            );
-
-            return (
-              <main className="page-layout">
-                <section className="page-panel">
-                  <h2>{user ? `${user.name}'s Posts` : "User Posts"}</h2>
-
-                  <div className="posts-list">
-                    {userPosts.length > 0 ? (
-                      userPosts.map((post) => (
-                        <article className="post" key={post.id}>
-                          <h3>{post.title}</h3>
-                          <p>{post.content}</p>
-                          <Link className="button" to={`/posts/${post.id}`}>
-                            View Post
-                          </Link>
-                        </article>
-                      ))
-                    ) : (
-                      <article className="post">
-                        <h3>{user ? `${user.name}'s Posts` : "User Posts"}</h3>
-                        <p>This user has no posts yet.</p>
-                      </article>
-                    )}
-                  </div>
-                </section>
-              </main>
-            );
-          }}
-        />
-
-        <Route
-          exact
-          path="/notifications"
-          component={NotificationsPage}
-        />
-
-        <Route
-          exact
-          path="/posts/:id"
-          render={() => (
-            <main className="page-layout">
-              <PostDetails posts={posts} updatePost={updatePost} />
-            </main>
-          )}
-        />
-
-        <Route>
-          <main className="page-layout">
-            <section className="page-panel">
-              <h2>Page not found</h2>
-              <Link to="/">Go to Posts</Link>
-            </section>
-          </main>
-        </Route>
-      </Switch>
     </div>
   );
 }
 
-export default function App() {
+// Home Page
+function Home() {
+  const dispatch = useDispatch();
+
+  const posts = useSelector(state => state.social.posts);
+  const users = useSelector(state => state.social.users);
+
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [content, setContent] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!title.trim() || !author || !content.trim()) {
+      alert("Please fill all fields");
+      return;
+    }
+
+    dispatch(
+      addPost({
+        title,
+        userId: author,
+        content
+      })
+    );
+
+    setTitle("");
+    setAuthor("");
+    setContent("");
+  };
+
   return (
-    <Router>
-      <AppContent />
-    </Router>
+    <div>
+      <h2>Posts</h2>
+
+      <form onSubmit={handleSubmit} className="create-form">
+        <h2>Create Post</h2>
+
+        <input
+          id="postTitle"
+          type="text"
+          placeholder="Enter post title"
+          value={title}
+          onChange={e => setTitle(e.target.value)}
+        />
+
+        <select
+          id="postAuthor"
+          value={author}
+          onChange={e => setAuthor(e.target.value)}
+        >
+          <option value="">Select Author</option>
+          {users.map(user => (
+            <option key={user.id} value={user.id}>
+              {user.name}
+            </option>
+          ))}
+        </select>
+
+        <textarea
+          id="postContent"
+          placeholder="Write your post..."
+          value={content}
+          onChange={e => setContent(e.target.value)}
+        />
+
+        <button type="submit">Add Post</button>
+      </form>
+
+      <div className="posts-list">
+        {posts.map(post => (
+          <PostCard key={post.id} post={post} />
+        ))}
+      </div>
+    </div>
   );
 }
+
+// Users Page
+function Users() {
+  const users = useSelector(state => state.social.users);
+
+  return (
+    <div>
+      <h2>Users</h2>
+
+      <ul>
+        {users.map(user => (
+          <li key={user.id}>
+            <Link to={`/users/${user.id}`}>
+              {user.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Individual User Posts
+function UserPosts() {
+  const { userId } = useParams();
+
+  const posts = useSelector(state => state.social.posts);
+  const users = useSelector(state => state.social.users);
+
+  const user = users.find(u => u.id === userId);
+
+  const userPosts = posts.filter(
+    post => post.userId === userId
+  );
+
+  return (
+    <div>
+      <h2>{user?.name}'s Posts</h2>
+
+      <div className="posts-list">
+        {userPosts.map(post => (
+          <div className="post" key={post.id}>
+            <PostCard post={post} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Notifications Page
+function Notifications() {
+  const dispatch = useDispatch();
+
+  const notifications = useSelector(
+    state => state.social.notifications
+  );
+
+  return (
+    <div>
+      <h2>Notifications</h2>
+
+      <button
+        className="button"
+        onClick={() => dispatch(refreshNotifications())}
+      >
+        Refresh Notifications
+      </button>
+
+      <section className="notificationsList">
+        {notifications.map((notification, index) => (
+          <div key={index}>
+            {notification}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+// Post Details and Edit
+function PostDetails() {
+  const { postId } = useParams();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const post = useSelector(state =>
+    state.social.posts.find(p => p.id === postId)
+  );
+
+  const users = useSelector(state => state.social.users);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [title, setTitle] = useState(post?.title || "");
+  const [content, setContent] = useState(post?.content || "");
+
+  if (!post) {
+    return <h2>Post not found</h2>;
+  }
+
+  const author = users.find(u => u.id === post.userId);
+
+  const handleSave = () => {
+    dispatch(
+      editPost({
+        id: postId,
+        title,
+        content
+      })
+    );
+
+    setIsEditing(false);
+  };
+
+  return (
+    <div className="post">
+      {isEditing ? (
+        <>
+          <h2>Edit Post</h2>
+
+          <input
+            id="postTitle"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+          />
+
+          <textarea
+            id="postContent"
+            value={content}
+            onChange={e => setContent(e.target.value)}
+          />
+
+          <button
+            className="button"
+            onClick={() => setIsEditing(false)}
+          >
+            Cancel
+          </button>
+
+          <button className="button" onClick={handleSave}>
+            Save
+          </button>
+        </>
+      ) : (
+        <>
+          <h2>{post.title}</h2>
+          <p>Author: {author?.name}</p>
+          <p>{post.content}</p>
+
+          <button
+            className="button"
+            onClick={() => setIsEditing(true)}
+          >
+            Edit
+          </button>
+
+          <button
+            className="button"
+            onClick={() => navigate("/")}
+          >
+            Back to Posts
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Main App
+function App() {
+  return (
+    <div className="App">
+      <h1>GenZ</h1>
+
+      <nav>
+        <Link to="/">Posts</Link>
+        <Link to="/users">Users</Link>
+        <Link to="/notifications">Notifications</Link>
+      </nav>
+
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/users" element={<Users />} />
+          <Route path="/users/:userId" element={<UserPosts />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/posts/:postId" element={<PostDetails />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
+
+export default App;
