@@ -11,30 +11,31 @@ body {
 }
 
 .App {
-  max-width: 900px;
+  max-width: 950px;
   margin: 30px auto;
   padding: 20px;
 }
 
-h1 {
-  color: #5b45c6;
+.App > h1 {
   text-align: center;
+  color: #6045c5;
   font-size: 36px;
 }
 
 nav {
   display: flex;
   justify-content: center;
-  gap: 35px;
+  flex-wrap: wrap;
+  gap: 30px;
   padding: 20px;
+  margin-bottom: 25px;
   background: white;
   border-radius: 8px;
-  margin-bottom: 25px;
 }
 
 nav a {
   text-decoration: none;
-  color: #5b45c6;
+  color: #6045c5;
   font-weight: bold;
 }
 
@@ -48,8 +49,8 @@ main {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-bottom: 30px;
   padding: 20px;
+  margin-bottom: 30px;
   background: #f8f7fc;
   border-radius: 8px;
 }
@@ -84,7 +85,7 @@ button,
 
 button:hover,
 .button:hover {
-  background: #46329c;
+  background: #44309c;
 }
 
 .posts-list {
@@ -114,20 +115,20 @@ button:hover,
   color: #333;
 }
 
-ul {
+.users-list {
   padding-left: 25px;
 }
 
-li {
+.users-list li {
   padding: 12px;
-  margin: 8px 0;
+  margin: 10px 0;
   background: #f7f5fc;
   border-radius: 5px;
 }
 
-li a {
-  color: #6045c5;
+.users-list a {
   text-decoration: none;
+  color: #6045c5;
 }
 
 .notificationsList {
@@ -139,4 +140,18 @@ li a {
   margin: 10px 0;
   background: #f2efff;
   border-radius: 5px;
+}
+
+@media (max-width: 600px) {
+  .App {
+    padding: 10px;
+  }
+
+  main {
+    padding: 15px;
+  }
+
+  nav {
+    gap: 15px;
+  }
 }
