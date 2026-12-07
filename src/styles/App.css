@@ -1,4 +1,3 @@
-
 * {
   box-sizing: border-box;
 }
@@ -136,11 +135,6 @@ body {
 .primary-button {
   background: #5a4bd1;
   color: #ffffff;
-}
-
-.secondary-button {
-  background: #eceff4;
-  color: #444b61;
 }
 
 .reactions {
