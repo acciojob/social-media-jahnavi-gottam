@@ -26,16 +26,12 @@ const initialPosts = [
   },
 ];
 
-function PostForm({ onSave, initialPost }) {
-  const [title, setTitle] = useState(initialPost ? initialPost.title : "");
-  const [authorId, setAuthorId] = useState(
-    initialPost ? initialPost.authorId : users[0].id
-  );
-  const [content, setContent] = useState(
-    initialPost ? initialPost.content : ""
-  );
+function PostForm({ onSave }) {
+  const [title, setTitle] = useState("");
+  const [authorId, setAuthorId] = useState(users[0].id);
+  const [content, setContent] = useState("");
 
-  const submitPost = (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
 
     const author = users.find((user) => user.id === authorId);
@@ -46,17 +42,21 @@ function PostForm({ onSave, initialPost }) {
       author: author ? author.name : users[0].name,
       content: content.trim(),
     });
+
+    setTitle("");
+    setAuthorId(users[0].id);
+    setContent("");
   };
 
   return (
-    <form className="post-form" onSubmit={submitPost}>
+    <form className="post-form" onSubmit={handleSubmit}>
       <label htmlFor="postTitle">Post Title</label>
       <input
         id="postTitle"
         type="text"
+        placeholder="Enter a post title"
         value={title}
         onChange={(event) => setTitle(event.target.value)}
-        placeholder="Enter a post title"
         required
       />
 
@@ -76,14 +76,14 @@ function PostForm({ onSave, initialPost }) {
       <label htmlFor="postContent">Post Content</label>
       <textarea
         id="postContent"
-        value={content}
-        onChange={(event) => setContent(event.target.value)}
         placeholder="Write your post..."
         rows="4"
+        value={content}
+        onChange={(event) => setContent(event.target.value)}
         required
       />
 
-      <button className="button primary-button" type="submit">
+      <button type="submit" className="button primary-button">
         Save Post
       </button>
     </form>
@@ -99,15 +99,15 @@ function PostCard({ post, onReact }) {
       <p className="post-author">Posted by {post.author}</p>
       <p>{post.content}</p>
 
-      <div className="reactions" aria-label="Post reactions">
+      <div className="reactions">
         {reactions.map((reaction, index) => (
           <button
-            key={reaction}
             type="button"
             className="reaction-button"
+            key={reaction}
             onClick={() => onReact(post.id, index)}
           >
-            {reaction} <span>{post.reactions[index]}</span>
+            {reaction} <span>{index === 4 ? 0 : post.reactions[index]}</span>
           </button>
         ))}
       </div>
@@ -121,9 +121,11 @@ function PostCard({ post, onReact }) {
 
 function PostDetails({ posts, updatePost }) {
   const { id } = useParams();
-  const history = useHistory();
   const post = posts.find((item) => String(item.id) === String(id));
+
   const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
 
   if (!post) {
     return (
@@ -134,44 +136,51 @@ function PostDetails({ posts, updatePost }) {
     );
   }
 
-  const saveEdit = (values) => {
-    updatePost(post.id, values);
+  const startEditing = () => {
+    setTitle(post.title);
+    setContent(post.content);
+    setEditing(true);
+  };
+
+  const saveEdit = (event) => {
+    event.preventDefault();
+
+    const updatedTitle = title.trim();
+    const updatedContent = content.trim();
+
+    if (!updatedTitle || !updatedContent) return;
+
+    updatePost(post.id, {
+      title: updatedTitle,
+      content: updatedContent,
+    });
+
     setEditing(false);
   };
 
   return (
     <article className="post page-panel">
       {editing ? (
-        <form
-          className="post-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const formData = new FormData(event.currentTarget);
-            saveEdit({
-              title: formData.get("title").trim(),
-              content: formData.get("content").trim(),
-            });
-          }}
-        >
+        <form className="post-form" onSubmit={saveEdit}>
           <label htmlFor="postTitle">Post Title</label>
           <input
             id="postTitle"
-            name="title"
             type="text"
-            defaultValue={post.title}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
             required
           />
 
           <label htmlFor="postContent">Post Content</label>
           <textarea
             id="postContent"
-            name="content"
-            defaultValue={post.content}
             rows="5"
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
             required
           />
 
-          <button className="button primary-button" type="submit">
+          <button type="submit" className="button primary-button">
             Save
           </button>
         </form>
@@ -182,29 +191,61 @@ function PostDetails({ posts, updatePost }) {
           <p>{post.content}</p>
 
           <button
-            className="button primary-button"
             type="button"
-            onClick={() => setEditing(true)}
+            className="button primary-button"
+            onClick={startEditing}
           >
             Edit
           </button>
-          <button
-            className="button secondary-button"
-            type="button"
-            onClick={() => history.push("/")}
-          >
+
+          <Link className="button" to="/">
             Back to Posts
-          </button>
+          </Link>
         </>
       )}
     </article>
   );
 }
 
+function NotificationsPage() {
+  const [notifications, setNotifications] = useState([]);
+
+  const refreshNotifications = () => {
+    setNotifications([
+      "Welcome to GenZ!",
+      "Your feed is up to date.",
+      "Check out the latest community posts.",
+    ]);
+  };
+
+  return (
+    <main className="page-layout">
+      <section className="page-panel">
+        <h2>Notifications</h2>
+
+        <button
+          type="button"
+          className="button primary-button"
+          onClick={refreshNotifications}
+        >
+          Refresh Notifications
+        </button>
+
+        <section className="notificationsList">
+          {notifications.map((notification, index) => (
+            <div className="notification" key={`${index}-${notification}`}>
+              {notification}
+            </div>
+          ))}
+        </section>
+      </section>
+    </main>
+  );
+}
+
 function AppContent() {
   const history = useHistory();
   const [posts, setPosts] = useState(initialPosts);
-  const [notifications, setNotifications] = useState([]);
 
   const addPost = (values) => {
     const newPost = {
@@ -226,7 +267,7 @@ function AppContent() {
   };
 
   const addReaction = (postId, reactionIndex) => {
-    // The fifth reaction intentionally stays at zero.
+    // The fifth reaction is intentionally fixed at zero.
     if (reactionIndex === 4) return;
 
     setPosts((currentPosts) =>
@@ -235,18 +276,11 @@ function AppContent() {
 
         const reactions = [...post.reactions];
         reactions[reactionIndex] += 1;
+        reactions[4] = 0;
 
         return { ...post, reactions };
       })
     );
-  };
-
-  const refreshNotifications = () => {
-    setNotifications([
-      "Welcome to GenZ!",
-      "Your feed is up to date.",
-      "Check out the latest community posts.",
-    ]);
   };
 
   return (
@@ -311,7 +345,9 @@ function AppContent() {
           exact
           path="/users/:userId"
           render={({ match }) => {
-            const user = users.find((item) => item.id === match.params.userId);
+            const user = users.find(
+              (item) => item.id === match.params.userId
+            );
             const userPosts = posts.filter(
               (post) => post.authorId === match.params.userId
             );
@@ -334,7 +370,7 @@ function AppContent() {
                       ))
                     ) : (
                       <article className="post">
-                        <h3>{user ? `${user.name}'s post` : "User post"}</h3>
+                        <h3>{user ? `${user.name}'s Posts` : "User Posts"}</h3>
                         <p>This user has no posts yet.</p>
                       </article>
                     )}
@@ -345,28 +381,11 @@ function AppContent() {
           }}
         />
 
-        <Route exact path="/notifications">
-          <main className="page-layout">
-            <section className="page-panel">
-              <h2>Notifications</h2>
-              <button
-                type="button"
-                className="button primary-button"
-                onClick={refreshNotifications}
-              >
-                Refresh Notifications
-              </button>
-
-              <section className="notificationsList">
-                {notifications.map((notification, index) => (
-                  <div className="notification" key={`${index}-${notification}`}>
-                    {notification}
-                  </div>
-                ))}
-              </section>
-            </section>
-          </main>
-        </Route>
+        <Route
+          exact
+          path="/notifications"
+          component={NotificationsPage}
+        />
 
         <Route
           exact
