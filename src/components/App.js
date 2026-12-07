@@ -102,9 +102,9 @@ function PostCard({ post, onReact }) {
       <div className="reactions">
         {reactions.map((reaction, index) => (
           <button
+            key={reaction}
             type="button"
             className="reaction-button"
-            key={reaction}
             onClick={() => onReact(post.id, index)}
           >
             {reaction} <span>{index === 4 ? 0 : post.reactions[index]}</span>
@@ -267,14 +267,18 @@ function AppContent() {
   };
 
   const addReaction = (postId, reactionIndex) => {
-    // The fifth reaction is intentionally fixed at zero.
-    if (reactionIndex === 4) return;
+    // Only the first four reaction buttons increment.
+    // The fifth button remains at zero.
+    if (reactionIndex < 0 || reactionIndex > 3) return;
 
     setPosts((currentPosts) =>
       currentPosts.map((post) => {
         if (post.id !== postId) return post;
 
-        const reactions = [...post.reactions];
+        const reactions = [0, 0, 0, 0, 0].map(
+          (_, index) => Number(post.reactions[index]) || 0
+        );
+
         reactions[reactionIndex] += 1;
         reactions[4] = 0;
 
